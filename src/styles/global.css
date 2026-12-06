@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #fafafa;
+    color: #1c1917;
+    --webkit-font-smoothing: antialiased;
+  }
+}
+
+dialog::backdrop {
+  background-color: rgba(24, 24, 27, 0.85);
+  backdrop-filter: blur(4px);
+}
