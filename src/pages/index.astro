@@ -35,9 +35,19 @@ const artworks = await Promise.all(
 
 const DEFAULT_SECTION = 'Standalone Works';
 
+// Sections listed here appear in this exact order at the top.
+// Any series NOT listed here will automatically appear after them (newest-first).
+const SERIES_ORDER = [
+  'Inktober 2025 - Revisited',
+  'Pencil Portraits',
+  // Add new series names here whenever you want to pin their position
+];
+
 // Key names must match the `series` value in your Markdown files
 const SERIES_DESCRIPTIONS: Record<string, string> = {
-  'Inktober 2025 - Revisited': 'Revisiting Inktober 2025 to learn drawing digitally, with a focus on 2-value portraits',
+  'Inktober 2025 - Revisited': 'Revisiting Inktober 2025 to learn drawing digitally, kept only to 2-value portraits to keep my focus on learning Procreate and digital art for the first time.',
+  'Pencil Portraits': 'Quick but detail-oriented pencil portraits of friends, family, and recognizable faces. A whole story in every expression!',
+  'Fan Art': 'Some of my favourite video game characters in a variety of mediums - a playground for my own artistic discovery and experimentation.',
 };
 
 const sectionsMap = new Map<string, typeof artworks>();
@@ -49,11 +59,26 @@ for (const art of artworks) {
   sectionsMap.set(sectionName, existing);
 }
 
-const sections = Array.from(sectionsMap.entries()).map(([title, items]) => ({
-  title,
-  description: SERIES_DESCRIPTIONS[title],
-  items,
-}));
+const sections = Array.from(sectionsMap.entries())
+  .map(([title, items]) => ({
+    title,
+    description: SERIES_DESCRIPTIONS[title],
+    items,
+  }))
+  .sort((a, b) => {
+    // Optional: always keep Standalone Works at the very bottom
+    if (a.title === DEFAULT_SECTION) return 1;
+    if (b.title === DEFAULT_SECTION) return -1;
+
+    const indexA = SERIES_ORDER.indexOf(a.title);
+    const indexB = SERIES_ORDER.indexOf(b.title);
+
+    // Unlisted series get Infinity so they fall below your manually ordered ones
+    const rankA = indexA === -1 ? Infinity : indexA;
+    const rankB = indexB === -1 ? Infinity : indexB;
+
+    return rankA - rankB;
+  });
 ---
 
 <Layout>
