@@ -7,7 +7,7 @@ const rawArt = await getCollection('art');
 
 // Sort newest pieces first
 const sortedArt = rawArt.sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf()
+  (a, b) => a.data.date.valueOf() - b.data.date.valueOf()
 );
 
 // Pre-build optimized full-res URLs for the lightbox modal
@@ -32,6 +32,28 @@ const artworks = await Promise.all(
     };
   })
 );
+
+const DEFAULT_SECTION = 'Standalone Works';
+
+// Key names must match the `series` value in your Markdown files
+const SERIES_DESCRIPTIONS: Record<string, string> = {
+  'Inktober 2025 - Revisited': 'Revisiting Inktober 2025 to learn drawing digitally, with a focus on 2-value portraits',
+};
+
+const sectionsMap = new Map<string, typeof artworks>();
+
+for (const art of artworks) {
+  const sectionName = art.data.series?.trim() || DEFAULT_SECTION;
+  const existing = sectionsMap.get(sectionName) ?? [];
+  existing.push(art);
+  sectionsMap.set(sectionName, existing);
+}
+
+const sections = Array.from(sectionsMap.entries()).map(([title, items]) => ({
+  title,
+  description: SERIES_DESCRIPTIONS[title],
+  items,
+}));
 ---
 
 <Layout>
@@ -74,35 +96,57 @@ const artworks = await Promise.all(
     </div>
   </header>
 
-  <!-- Instagram-Style Artwork Grid -->
-  {artworks.length === 0 ? (
+<!-- Grouped Artwork Sections -->
+  {sections.length === 0 ? (
     <p class="text-stone-500 text-sm py-12 text-center border border-dashed border-stone-300 rounded-lg">
       No artwork added yet. Drop an image into <code>src/assets/art/</code> and a Markdown file into <code>src/content/art/</code>.
     </p>
   ) : (
-    <section aria-label="Artwork gallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
-      {artworks.map((art) => (
-        <button
-          type="button"
-          class="art-trigger group relative aspect-square overflow-hidden bg-stone-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 cursor-pointer"
-          data-full-src={art.fullImageSrc}
-          data-title={art.data.title}
-          data-date={art.formattedDate}
-          data-medium={art.data.medium ?? ''}
-          data-notes={art.data.notes ?? ''}
-          data-alt={art.data.alt ?? art.data.title}
-          aria-label={`View ${art.data.title}`}
-        >
-          <Image
-            src={art.data.image}
-            alt={art.data.alt ?? art.data.title}
-            width={600}
-            class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-          />
-          <div class="pointer-events-none absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
-        </button>
+    <div class="space-y-12 sm:space-y-16">
+      {sections.map((section) => (
+        <section aria-label={section.title}>
+          <div class="mb-4 pb-2.5 border-b border-stone-200">
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-medium tracking-tight text-stone-900">
+                {section.title}
+              </h2>
+              <span class="text-xs text-stone-400 shrink-0">
+                {section.items.length} {section.items.length === 1 ? 'piece' : 'pieces'}
+              </span>
+            </div>
+            {section.description && (
+              <p class="mt-1 text-xs sm:text-sm text-stone-500">
+                {section.description}
+              </p>
+            )}
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
+            {section.items.map((art) => (
+              <button
+                type="button"
+                class="art-trigger group relative aspect-square overflow-hidden bg-stone-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-900 cursor-pointer"
+                data-full-src={art.fullImageSrc}
+                data-title={art.data.title}
+                data-date={art.formattedDate}
+                data-medium={art.data.medium ?? ''}
+                data-notes={art.data.notes ?? ''}
+                data-alt={art.data.alt ?? art.data.title}
+                aria-label={`View ${art.data.title}`}
+              >
+                <Image
+                  src={art.data.image}
+                  alt={art.data.alt ?? art.data.title}
+                  width={600}
+                  class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                />
+                <div class="pointer-events-none absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
+              </button>
+            ))}
+          </div>
+        </section>
       ))}
-    </section>
+    </div>
   )}
 
 <!-- Lightbox Modal -->

@@ -7,6 +7,7 @@ const art = defineCollection({
     z.object({
       title: z.string(),
       date: z.coerce.date(),
+      series: z.string().optional(),
       medium: z.string().optional(),
       notes: z.string().optional(),
       image: image(),
